@@ -1,0 +1,13 @@
+[package]
+name = "wii-accessories"
+version = "0.1.0"
+edition = "2024"
+description = "Driver for Wii extension controllers (Nunchuck, Classic Controller)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/breqdev/wii-accessories"
+keywords = ["wii", "nunchuck", "i2c", "embedded", "no-std"]
+categories = ["embedded", "no-std"]
+
+[dependencies]
+embedded-hal = "1.0.0"
+log = "0.4.29"
