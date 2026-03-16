@@ -3,6 +3,7 @@ use log::error;
 
 use crate::report::{Joystick, WiiAccessoryReport};
 
+/// An I2C port used to communicate with Wiimote Extension Controllers.
 pub struct WiiAccessory<I>
 where
     I: I2c,
@@ -11,25 +12,34 @@ where
     kind: AccessoryKind,
 }
 
+/// The type of accessory connected to an I2C port.
 #[derive(Copy, Clone, Debug)]
 pub enum AccessoryKind {
-    Nunchuck,
-    ClassicController,
+    /// No device is connected to this port.
     NoConnection,
+    /// The Wii Nunchuck ("Wiichuck").
+    Nunchuck,
+    /// Wii Classic Controller or Classic Controller Pro.
+    ClassicController,
+    /// Ubisoft Drawsome Graphics Tablet
     DrawsomeTablet,
+    /// Guitar Hero 3 or Guitar Hero World Tour Guitar
     GuitarHeroGuitar,
+    /// Guitar Hero World Tour Drums
     GuitarHeroDrums,
+    /// DJ Hero Wii Turntable
     DjHeroTurntable,
-
     /// Taiko no Tatsujin Drum Controller
     TaTaCon,
-
+    /// uDraw GameTablet (Graphics Tablet)
     UDrawTablet,
+    /// Densha de GO! Shinkansen Controller
     ShinkansenController,
 }
 const WII_ACCESSORY_ADDR: u8 = 0x52;
 
 impl<I: I2c> WiiAccessory<I> {
+    /// Attempt to detect a Wii Extension Controller on the given I2C bus.
     pub fn new(mut i2c: I) -> Self {
         // Disable "encryption"
         // Write 0x55 to 0xF0, then 0x00 to 0xFB
@@ -86,6 +96,7 @@ impl<I: I2c> WiiAccessory<I> {
         Self { i2c, kind }
     }
 
+    /// Read the current status of the connected extension controller.
     pub fn get_input(&mut self) -> WiiAccessoryReport {
         match self.kind {
             AccessoryKind::Nunchuck => {
@@ -127,6 +138,10 @@ impl<I: I2c> WiiAccessory<I> {
                     let x = (x as i16 - 32) as i8;
                     let y = (y as i16 - 32) as i8;
 
+                    // scale from 6-bit to 8-bit values
+                    let x = x << 2;
+                    let y = y << 2;
+
                     Joystick { x, y }
                 };
                 let right = {
@@ -137,6 +152,10 @@ impl<I: I2c> WiiAccessory<I> {
 
                     let x = (x as i16 - 16) as i8;
                     let y = (y as i16 - 16) as i8;
+
+                    // scale from 5-bit to 8-bit values
+                    let x = x << 3;
+                    let y = y << 3;
 
                     Joystick { x, y }
                 };
@@ -149,15 +168,15 @@ impl<I: I2c> WiiAccessory<I> {
 
                     let x = match (l, r) {
                         (false, false) => 0,
-                        (false, true) => 1,
-                        (true, false) => -1,
+                        (false, true) => 127,
+                        (true, false) => -127,
                         (true, true) => 0,
                     };
 
                     let y = match (u, d) {
                         (false, false) => 0,
-                        (false, true) => 1,
-                        (true, false) => -1,
+                        (false, true) => 127,
+                        (true, false) => -127,
                         (true, true) => 0,
                     };
 
